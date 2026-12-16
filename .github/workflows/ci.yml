@@ -1,19 +1,18 @@
-name: Payment Ledger CI
+name: Ledger CI
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
-    branches:
-      - main
+  push:
+    branches: [main]
 
 jobs:
-  ledger-ci-gate:
+  ledger-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Dummy step
-        run: echo "dummy ci"
+      - uses: actions/checkout@v4
+      - name: Install gawk
+        run: sudo apt-get update && sudo apt-get install -y gawk
+      - name: Make scripts executable
+        run: chmod +x scripts/*.sh
+      - name: Check ledger output
+        run: bash scripts/check_ledger.sh
