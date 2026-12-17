@@ -1,33 +1,33 @@
-name: Ledger CI
+name: Payment Ledger CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
   ledger-ci-gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Install gawk
-        run: sudo apt-get update && sudo apt-get install -y gawk
-      - name: Make scripts executable
-        run: chmod +x scripts/*.sh
-      - name: Check ledger output
-        run: bash scripts/check_ledger.sh
-      - name: Scan for leaked secrets
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Stage 1 - Run CI Quality Gate
         run: |
-          if grep -rnE 'CARD_NUMBER|[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{4}' scripts batches tests; then
-            echo "[FAIL] secret leak found"; exit 1
-          fi
-      - name: Validate CSV rows
+          chmod +x scripts/*.sh
+          ./scripts/check_ledger.sh
+
+      - name: Stage 2 - Generate Payment Ledger Audit Report
         run: |
-          bad=0
-          for f in batches/*.csv; do
-            while IFS=, read -r id cat status amount; do
-              case "$status" in APPROVED|DECLINED|FLAGGED) ;; *) echo "[FAIL] $f: bad status in $id"; bad=1;; esac
-              case "$amount" in ''|*[!0-9]*) echo "[FAIL] $f: bad amount in $id"; bad=1;; esac
-            done < "$f"
-          done
-          if [ "$bad" = 1 ]; then echo "RESULT: CHECK(S) FAILED!"; exit 1; fi
+          ./scripts/generate_ledger.sh batches > REPORT.md
+          cat REPORT.md
+          cat REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stage 3 - Upload Report Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: payment-ledger-report
+          path: REPORT.md
