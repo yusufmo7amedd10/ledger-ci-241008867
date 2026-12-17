@@ -24,3 +24,4 @@ END {
     printf "-%s: %d transactions ($%d approved, %d issues) %s\n", k, cat[k], cvol[k]+0, cbad[k]+0, tag
   }
 }' "$f"
+CARD_NUMBER=4111-2222-3333-4444
